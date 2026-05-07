@@ -1,9 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -14,7 +11,62 @@ datasource db {
 }
 
 model User {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String?
+  id                BigInt      @id @default(autoincrement())
+  email             String      @unique @db.VarChar(255)
+  name              String?     @db.VarChar(100)
+  /// Bcrypt hash of the user password.
+  passwordHash      String?     @db.VarChar(255)
+  createdCandidates Candidate[] @relation("CandidateCreatedBy")
+  uploadedDocuments Document[]  @relation("DocumentCreatedBy")
+}
+
+model Candidate {
+  id               BigInt           @id @default(autoincrement())
+  name             String           @db.VarChar(100)
+  lastName         String           @db.VarChar(100)
+  email            String           @unique @db.VarChar(255)
+  phone            String           @db.VarChar(30)
+  address          String           @db.Text
+  createdById      BigInt
+  creator          User             @relation("CandidateCreatedBy", fields: [createdById], references: [id])
+  education        Education[]
+  workExperience   WorkExperience[]
+  documents        Document[]
+
+  @@index([createdById])
+}
+
+model Education {
+  id                   BigInt    @id @default(autoincrement())
+  candidateId          BigInt
+  candidate            Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  educationDescription String    @db.Text
+
+  @@index([candidateId])
+}
+
+model WorkExperience {
+  id          BigInt    @id @default(autoincrement())
+  candidateId BigInt
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  company     String    @db.VarChar(200)
+  jobTitle    String    @db.VarChar(200)
+  startDate   DateTime  @db.Date
+  endDate     DateTime? @db.Date
+  description String?   @db.Text
+
+  @@index([candidateId])
+}
+
+model Document {
+  id          BigInt    @id @default(autoincrement())
+  candidateId BigInt
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  fileName    String    @db.VarChar(255)
+  file        Bytes
+  createdById BigInt
+  creator     User      @relation("DocumentCreatedBy", fields: [createdById], references: [id])
+
+  @@index([candidateId])
+  @@index([createdById])
 }

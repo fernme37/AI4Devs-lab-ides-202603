@@ -1,0 +1,16 @@
+import { PrismaClient } from '@prisma/client';
+
+/**
+ * Shared Prisma client for the HTTP layer. Prefer injecting repositories in tests when mocking is required.
+ */
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
+export const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({
+    log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
+  });
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForPrisma.prisma = prisma;
+}
